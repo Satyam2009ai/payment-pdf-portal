@@ -87,6 +87,65 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
 
+    .step-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      margin: 0 0 6px;
+    }
+
+    .step-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    /* Section Picker Buttons (Student View) */
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .sec-btn {
+      padding: 12px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1426;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sec-btn:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .sec-btn.active {
+      background: linear-gradient(135deg, var(--indigo), var(--cyan));
+      color: #06101f;
+      border-color: transparent;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    }
+
+    .selected-sec-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      color: #c7d2fe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
     .edit-banner {
       display: none;
       background: rgba(245, 158, 11, 0.14);
@@ -219,7 +278,6 @@
       min-height: 20px;
     }
 
-    /* Student's own receipt box (visible only to that student) */
     .my-submission-box {
       display: none;
       margin-top: 18px;
@@ -236,6 +294,89 @@
     .my-submission-box.show { display: flex; }
 
     .hidden { display: none !important; }
+
+    /* Admin Folder Grid */
+    .folder-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .folder-card {
+      background: #0d1426;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .folder-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(34, 211, 238, 0.14);
+    }
+
+    .folder-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .folder-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .folder-count {
+      font-size: 0.84rem;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .folder-count.empty {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Inside Folder Toolbar */
+    .folder-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .folder-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .folder-title-group h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #fff;
+    }
 
     .toolbar {
       display: flex;
@@ -398,6 +539,7 @@
     }
 
     @media (max-width: 720px) {
+      .section-grid { grid-template-columns: repeat(4, 1fr); }
       .form-grid { grid-template-columns: 1fr; }
       th.right, td.right { text-align: left; }
       .pdf-actions { justify-content: flex-start; margin-top: 6px; }
@@ -483,41 +625,64 @@
       </div>
     </div>
 
-    <!-- Student Upload / Edit Card -->
-    <div class="card no-print">
+    <!-- Student Upload / Edit Portion (Admin login par ye pura hide ho jayega) -->
+    <div id="studentSection" class="card no-print">
       <div id="editBanner" class="edit-banner">
-        <span><strong>Edit Mode:</strong> Aap apna naam ya galat upload hua PDF change kar rahe hain.</span>
+        <span><strong>Edit Mode:</strong> Aap apna section, naam ya galat upload hua PDF change kar rahe hain.</span>
         <button type="button" class="btn btn-delete" onclick="cancelEditMode()">Cancel Edit</button>
       </div>
 
-      <form id="uploadForm">
-        <div class="form-grid">
-          <div>
-            <label for="studentName">Apna Full Name</label>
-            <input type="text" id="studentName" name="name" placeholder="Jaise: Rahul Kumar" required />
-          </div>
-          <div>
-            <label for="paymentPdf" id="pdfLabel">Final Payment PDF (Max 10 MB)</label>
-            <input type="file" id="paymentPdf" name="pdf" accept="application/pdf,.pdf" required />
-          </div>
+      <!-- Step 1: Section Selection -->
+      <p class="step-title">Step 1: Apna Section Choose Karein</p>
+      <p class="step-sub">Pehle apna sahi section select karein taaki aapka PDF sahi folder mein save ho.</p>
+      <div class="section-grid" id="sectionPicker">
+        <button type="button" class="sec-btn" data-sec="A1" onclick="selectStudentSection('A1')">A1</button>
+        <button type="button" class="sec-btn" data-sec="A2" onclick="selectStudentSection('A2')">A2</button>
+        <button type="button" class="sec-btn" data-sec="A3" onclick="selectStudentSection('A3')">A3</button>
+        <button type="button" class="sec-btn" data-sec="A4" onclick="selectStudentSection('A4')">A4</button>
+        <button type="button" class="sec-btn" data-sec="A5" onclick="selectStudentSection('A5')">A5</button>
+        <button type="button" class="sec-btn" data-sec="A6" onclick="selectStudentSection('A6')">A6</button>
+        <button type="button" class="sec-btn" data-sec="A7" onclick="selectStudentSection('A7')">A7</button>
+      </div>
+
+      <!-- Step 2: Upload Form (Section select karne ke baad dikhega) -->
+      <div id="uploadFormWrapper" class="hidden">
+        <div class="selected-sec-strip">
+          Selected Section: <strong id="selectedSectionLabel">-</strong>
         </div>
 
-        <div class="form-actions">
-          <button type="button" id="previewBeforeBtn" class="btn btn-preview" disabled onclick="previewSelectedPdf()">
-            Preview PDF
-          </button>
-          <button type="submit" id="submitBtn" class="btn btn-primary">
-            Upload PDF
-          </button>
-        </div>
-      </form>
+        <form id="uploadForm">
+          <input type="hidden" id="selectedSectionInput" name="section" value="" />
+          <div class="form-grid">
+            <div>
+              <label for="studentName">Apna Full Name</label>
+              <input type="text" id="studentName" name="name" placeholder="Jaise: Rahul Kumar" required />
+            </div>
+            <div>
+              <label for="paymentPdf" id="pdfLabel">Final Payment PDF (Max 10 MB)</label>
+              <input type="file" id="paymentPdf" name="pdf" accept="application/pdf,.pdf" required />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="previewBeforeBtn" class="btn btn-preview" disabled onclick="previewSelectedPdf()">
+              Preview PDF
+            </button>
+            <button type="submit" id="submitBtn" class="btn btn-primary">
+              Upload PDF
+            </button>
+          </div>
+        </form>
+      </div>
 
       <div id="statusMsg"></div>
 
-      <!-- Student ki apni last submission ka card (Edit karne ke liye) -->
+      <!-- Student ki apni last submission ka card -->
       <div id="mySubmissionBox" class="my-submission-box">
         <div>
-          <div style="font-weight: 600; color: #6ee7b7;">Submitted: <span id="mySubName"></span></div>
+          <div style="font-weight: 600; color: #6ee7b7;">
+            Submitted (<span id="mySubSection"></span>): <span id="mySubName"></span>
+          </div>
           <div style="font-size: 0.82rem; color: var(--muted);" id="mySubTime"></div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -527,42 +692,66 @@
       </div>
     </div>
 
-    <!-- Admin-Only List Section (Normal students ko bilkul nahi dikhega) -->
+    <!-- Admin-Only Dashboard (Sirf Admin login ke baad dikhega) -->
     <div id="adminPanel" class="card hidden">
-      <!-- Print Header (Sirf Print ke time dikhega) -->
-      <div class="print-header">
-        <h2>Final Payment Submission List</h2>
-        <span>Total Submitted: <span id="printTotalCount">0</span></span>
-      </div>
-
-      <div class="toolbar no-print">
-        <input
-          type="text"
-          id="searchInput"
-          class="search-box"
-          placeholder="Name se search karein..."
-        />
-        <div class="export-actions">
-          <a href="/export/zip" class="btn btn-export">Save All (ZIP + Sheet)</a>
-          <button type="button" onclick="window.print()" class="btn btn-outline">Print List</button>
+      <!-- View 1: Section Folders (A1 - A7) -->
+      <div id="adminFoldersView" class="no-print">
+        <div class="folder-top-bar">
+          <div>
+            <p class="step-title" style="font-size: 1.2rem;">Section Folders (A1 – A7)</p>
+            <p class="step-sub" style="margin-bottom: 0;">Kisi bhi folder par click karke us section ka date-wise data dekhein.</p>
+          </div>
+          <a href="/export/zip" class="btn btn-export">Save All Sections (ZIP + Sheet)</a>
         </div>
+
+        <div id="folderGrid" class="folder-grid"></div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 55px;">#</th>
-            <th>Student Name</th>
-            <th class="right">
-              <span class="screen-only">Attached Payment PDF</span>
-              <span class="print-only">Status</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody id="tableBody">
-          <tr><td colspan="3" class="empty-state">Loading list...</td></tr>
-        </tbody>
-      </table>
+      <!-- View 2: Selected Folder Detail -->
+      <div id="adminFolderDetailView" class="hidden">
+        <!-- Print Header (Sirf Print ke time dikhega) -->
+        <div class="print-header">
+          <h2>Final Payment Submission List — Section <span id="printSectionName"></span></h2>
+          <span>Total Submitted: <span id="printTotalCount">0</span></span>
+        </div>
+
+        <div class="folder-nav no-print">
+          <div class="folder-title-group">
+            <button type="button" class="btn btn-outline" onclick="closeAdminFolder()">&larr; All Folders</button>
+            <h2>Folder: Section <span id="activeFolderTitle"></span></h2>
+            <span class="badge"><span id="activeFolderCount">0</span> Submitted</span>
+          </div>
+          <div class="export-actions">
+            <a id="sectionZipBtn" href="/export/zip" class="btn btn-export">Save Section ZIP</a>
+            <button type="button" onclick="window.print()" class="btn btn-outline">Print List</button>
+          </div>
+        </div>
+
+        <div class="toolbar no-print">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-box"
+            placeholder="Is section mein name search karein..."
+          />
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 55px;">#</th>
+              <th>Student Name</th>
+              <th class="right">
+                <span class="screen-only">Attached Payment PDF</span>
+                <span class="print-only">Status</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="3" class="empty-state">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -573,7 +762,7 @@
       <h2 id="thankYouTitle">Thank You!</h2>
       <p id="thankYouText">Aapka Final Payment PDF successfully submit ho gaya hai.</p>
       <p style="font-size: 0.84rem; margin-top: -8px;">
-        Agar galti se koi dusra PDF attach ho gaya hai, toh neeche <strong>Edit / Change PDF</strong> par click karke badal sakte hain.
+        Agar galti se galat section ya koi dusra PDF attach ho gaya hai, toh neeche <strong>Edit / Change PDF</strong> par click karke badal sakte hain.
       </p>
       <div class="modal-actions">
         <button type="button" class="btn btn-edit" onclick="editFromPopup()">Edit / Change PDF</button>
@@ -586,7 +775,7 @@
   <div id="adminModal" class="modal-backdrop no-print">
     <div class="modal-small">
       <h2>Admin Login</h2>
-      <p>Student list aur PDFs dekhne ke liye Admin PIN daalein.</p>
+      <p>Section folders aur student PDFs dekhne ke liye Admin PIN daalein.</p>
       <form id="adminLoginForm">
         <input
           type="password"
@@ -598,7 +787,7 @@
         <div id="adminError" style="color: var(--red); font-size: 0.86rem; min-height: 20px; margin-bottom: 10px;"></div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" onclick="closeAdminLoginModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary">Unlock List</button>
+          <button type="submit" class="btn btn-primary">Unlock Folders</button>
         </div>
       </form>
     </div>
@@ -619,9 +808,14 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "my_payment_submission_v1";
+    const SECTIONS = ["A1", "A2", "A3", "A4", "A5", "A6", "A7"];
+    const STORAGE_KEY = "my_payment_submission_v2";
+
     let isAdmin = false;
     let allSubmissions = [];
+    let sectionCounts = { A1: 0, A2: 0, A3: 0, A4: 0, A5: 0, A6: 0, A7: 0 };
+    let activeAdminFolder = null;
+    let selectedStudentSection = "";
     let lastHash = "";
     let pollTimer = null;
     let isEditing = false;
@@ -653,9 +847,21 @@
         box.classList.remove("show");
         return;
       }
+      document.getElementById("mySubSection").textContent = "Section " + (mySub.section || "A1");
       document.getElementById("mySubName").textContent = mySub.name;
       document.getElementById("mySubTime").textContent = "Last updated: " + mySub.uploaded_at;
       box.classList.add("show");
+    }
+
+    function selectStudentSection(sec) {
+      selectedStudentSection = sec;
+      document.getElementById("selectedSectionInput").value = sec;
+      document.getElementById("selectedSectionLabel").textContent = sec;
+      document.getElementById("uploadFormWrapper").classList.remove("hidden");
+
+      document.querySelectorAll(".sec-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sec === sec);
+      });
     }
 
     // File select hote hi Preview button enable karein
@@ -686,7 +892,7 @@
       const mySub = getMySubmission();
       if (!mySub) return;
       const url = `/view/${encodeURIComponent(mySub.filename)}?token=${encodeURIComponent(mySub.edit_token)}`;
-      openPdfModal(mySub.name + " - Uploaded PDF", url);
+      openPdfModal(`${mySub.name} (${mySub.section || "A1"}) - Uploaded PDF`, url);
     }
 
     function startEditMode() {
@@ -694,10 +900,11 @@
       if (!mySub) return;
 
       isEditing = true;
+      selectStudentSection(mySub.section || "A1");
       document.getElementById("editBanner").classList.add("show");
       document.getElementById("studentName").value = mySub.name;
       document.getElementById("paymentPdf").required = false;
-      document.getElementById("pdfLabel").textContent = "Naya Payment PDF select karein (Optional agar sirf naam edit karna hai)";
+      document.getElementById("pdfLabel").textContent = "Naya Payment PDF select karein (Optional agar sirf naam/section edit karna hai)";
       document.getElementById("submitBtn").textContent = "Update PDF";
       document.getElementById("statusMsg").textContent = "";
       document.getElementById("studentName").focus();
@@ -713,13 +920,17 @@
       document.getElementById("submitBtn").textContent = "Upload PDF";
       document.getElementById("previewBeforeBtn").disabled = true;
       document.getElementById("statusMsg").textContent = "";
+
+      if (selectedStudentSection) {
+        document.getElementById("selectedSectionInput").value = selectedStudentSection;
+      }
     }
 
-    function openThankYouModal(name, wasEdit) {
+    function openThankYouModal(name, section, wasEdit) {
       document.getElementById("thankYouTitle").textContent = wasEdit ? "Updated! Thank You" : "Thank You!";
       document.getElementById("thankYouText").textContent = wasEdit
-        ? `Thank you, ${name}! Aapka Payment PDF successfully update ho gaya hai.`
-        : `Thank you, ${name}! Aapka Final Payment PDF successfully submit ho gaya hai.`;
+        ? `Thank you, ${name}! Aapka Payment PDF Section ${section} mein successfully update ho gaya hai.`
+        : `Thank you, ${name}! Aapka Final Payment PDF Section ${section} mein successfully submit ho gaya hai.`;
       document.getElementById("thankYouModal").classList.add("open");
     }
 
@@ -735,9 +946,15 @@
     // Upload / Edit Form Submit
     document.getElementById("uploadForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!selectedStudentSection) {
+        alert("Pehle apna Section (A1 se A7) select karein.");
+        return;
+      }
+
       const btn = document.getElementById("submitBtn");
       const status = document.getElementById("statusMsg");
       const formData = new FormData(e.target);
+      formData.set("section", selectedStudentSection);
 
       let url = "/api/upload";
       const mySub = getMySubmission();
@@ -766,6 +983,7 @@
 
         const updatedRecord = {
           id: result.id,
+          section: result.section,
           name: result.name,
           filename: result.filename,
           uploaded_at: result.uploaded_at,
@@ -774,12 +992,7 @@
         saveMySubmission(updatedRecord);
 
         cancelEditMode();
-        openThankYouModal(result.name, wasEdit);
-
-        if (isAdmin) {
-          lastHash = "";
-          await fetchSubmissions();
-        }
+        openThankYouModal(result.name, result.section, wasEdit);
       } catch (err) {
         status.style.color = "#ef4444";
         status.textContent = err.message;
@@ -789,9 +1002,10 @@
       }
     });
 
-    // Admin Login / Logout
+    // Admin Login / Logout (Admin login par student upload card hide ho jayega)
     function setAdminUI(loggedIn) {
       isAdmin = loggedIn;
+      document.getElementById("studentSection").classList.toggle("hidden", loggedIn);
       document.getElementById("adminPanel").classList.toggle("hidden", !loggedIn);
       document.getElementById("adminLiveBadge").classList.toggle("hidden", !loggedIn);
       document.getElementById("adminCountBadge").classList.toggle("hidden", !loggedIn);
@@ -804,11 +1018,15 @@
       }
 
       if (loggedIn) {
+        activeAdminFolder = null;
+        document.getElementById("adminFoldersView").classList.remove("hidden");
+        document.getElementById("adminFolderDetailView").classList.add("hidden");
         lastHash = "";
         fetchSubmissions();
         pollTimer = setInterval(fetchSubmissions, 5000);
       } else {
         allSubmissions = [];
+        activeAdminFolder = null;
       }
     }
 
@@ -860,24 +1078,64 @@
       setAdminUI(false);
     }
 
-    // Admin Table Rendering
+    // Admin Folder Rendering (A1 - A7)
+    function renderFolders() {
+      const grid = document.getElementById("folderGrid");
+      grid.innerHTML = SECTIONS.map((sec) => {
+        const count = sectionCounts[sec] || 0;
+        const countClass = count === 0 ? "folder-count empty" : "folder-count";
+        const label = count === 1 ? "1 PDF Submitted" : `${count} PDFs Submitted`;
+        return `
+          <button type="button" class="folder-card" onclick="openAdminFolder('${sec}')">
+            <div class="folder-icon">&#128193;</div>
+            <div class="folder-name">Section ${sec}</div>
+            <div class="${countClass}">${label}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openAdminFolder(sec) {
+      activeAdminFolder = sec;
+      document.getElementById("searchInput").value = "";
+      document.getElementById("activeFolderTitle").textContent = sec;
+      document.getElementById("printSectionName").textContent = sec;
+      document.getElementById("sectionZipBtn").href = `/export/zip?section=${encodeURIComponent(sec)}`;
+      document.getElementById("sectionZipBtn").textContent = `Save ${sec} (ZIP + Sheet)`;
+      document.getElementById("adminFoldersView").classList.add("hidden");
+      document.getElementById("adminFolderDetailView").classList.remove("hidden");
+      renderTable();
+    }
+
+    function closeAdminFolder() {
+      activeAdminFolder = null;
+      document.getElementById("adminFolderDetailView").classList.add("hidden");
+      document.getElementById("adminFoldersView").classList.remove("hidden");
+      renderFolders();
+    }
+
+    // Date-wise Table inside Selected Folder
     function renderTable() {
+      if (!activeAdminFolder) return;
+
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
-      const filtered = allSubmissions.filter((item) =>
+      const folderItems = allSubmissions.filter((item) => item.section === activeAdminFolder);
+      const filtered = folderItems.filter((item) =>
         item.name.toLowerCase().includes(query)
       );
 
+      document.getElementById("activeFolderCount").textContent = folderItems.length;
       document.getElementById("printTotalCount").textContent = filtered.length;
       const tbody = document.getElementById("tableBody");
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="empty-state">Abhi koi payment PDF upload nahi hua hai.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="empty-state">Section ${escapeHtml(activeAdminFolder)} mein abhi koi payment PDF upload nahi hua hai.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered
         .map((item, idx) => {
-          const serial = filtered.length - idx;
+          const serial = idx + 1;
           const downloadUrl = `/download/${item.id}`;
           const safeName = escapeHtml(item.name);
 
@@ -911,13 +1169,17 @@
           return;
         }
         const data = await res.json();
-        const currentHash = JSON.stringify(data.submissions);
+        const currentHash = JSON.stringify(data);
 
         if (currentHash !== lastHash) {
           lastHash = currentHash;
-          allSubmissions = data.submissions;
-          document.getElementById("totalCount").textContent = data.count;
-          renderTable();
+          allSubmissions = data.submissions || [];
+          sectionCounts = data.counts || sectionCounts;
+          document.getElementById("totalCount").textContent = data.total_count || 0;
+          renderFolders();
+          if (activeAdminFolder) {
+            renderTable();
+          }
         }
       } catch (err) {
         console.error("Sync error:", err);
@@ -928,7 +1190,7 @@
       const item = allSubmissions.find((s) => s.id === id);
       if (!item) return;
       const viewUrl = `/view/${encodeURIComponent(item.filename)}`;
-      openPdfModal(item.name + " - Payment PDF", viewUrl);
+      openPdfModal(`${item.name} (Section ${item.section}) - Payment PDF`, viewUrl);
     }
 
     async function deleteEntry(id) {
