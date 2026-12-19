@@ -16,6 +16,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 DB_PATH = os.path.join(BASE_DIR, "database.db")
 
+VALID_SECTIONS = ["A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+
 # Admin PIN aur Session Key (Render ke Environment Variables mein change kar sakte hain)
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
 app.secret_key = os.environ.get("SECRET_KEY", "final-payment-portal-secret-2026")
@@ -32,6 +34,7 @@ def init_db():
             """
             CREATE TABLE IF NOT EXISTS submissions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                section TEXT NOT NULL DEFAULT 'A1',
                 name TEXT NOT NULL,
                 filename TEXT NOT NULL,
                 uploaded_at TEXT NOT NULL,
@@ -39,10 +42,11 @@ def init_db():
             )
             """
         )
-        # Agar purana database already bana hai toh edit_token column add kar dega
         cols = [row[1] for row in conn.execute("PRAGMA table_info(submissions)").fetchall()]
         if "edit_token" not in cols:
             conn.execute("ALTER TABLE submissions ADD COLUMN edit_token TEXT NOT NULL DEFAULT ''")
+        if "section" not in cols:
+            conn.execute("ALTER TABLE submissions ADD COLUMN section TEXT NOT NULL DEFAULT 'A1'")
         conn.commit()
 
 
@@ -93,17 +97,35 @@ def get_submissions():
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
-            "SELECT id, name, filename, uploaded_at FROM submissions ORDER BY id DESC"
+            "SELECT id, section, name, filename, uploaded_at FROM submissions ORDER BY id ASC"
         ).fetchall()
 
-    data = [dict(row) for row in rows]
-    return jsonify({"count": len(data), "submissions": data})
+    counts = {sec: 0 for sec in VALID_SECTIONS}
+    data = []
+    for row in rows:
+        item = dict(row)
+        sec = item.get("section") if item.get("section") in VALID_SECTIONS else "A1"
+        item["section"] = sec
+        counts[sec] += 1
+        data.append(item)
+
+    return jsonify(
+        {
+            "total_count": len(data),
+            "counts": counts,
+            "submissions": data,
+        }
+    )
 
 
 @app.route("/api/upload", methods=["POST"])
 def upload_payment():
+    section = request.form.get("section", "").strip().upper()
     name = request.form.get("name", "").strip()
     pdf_file = request.files.get("pdf")
+
+    if section not in VALID_SECTIONS:
+        return jsonify({"error": "Pehle apna sahi Section (A1 se A7) select karein."}), 400
 
     if not name:
         return jsonify({"error": "Apna naam likhna zaroori hai."}), 400
@@ -116,7 +138,7 @@ def upload_payment():
 
     safe_name = secure_filename(name) or "student"
     unique_tag = uuid.uuid4().hex[:8]
-    stored_filename = f"{safe_name}_{unique_tag}.pdf"
+    stored_filename = f"{section}_{safe_name}_{unique_tag}.pdf"
     save_path = os.path.join(UPLOAD_FOLDER, stored_filename)
     pdf_file.save(save_path)
 
@@ -125,8 +147,8 @@ def upload_payment():
 
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         cur = conn.execute(
-            "INSERT INTO submissions (name, filename, uploaded_at, edit_token) VALUES (?, ?, ?, ?)",
-            (name, stored_filename, uploaded_at, edit_token),
+            "INSERT INTO submissions (section, name, filename, uploaded_at, edit_token) VALUES (?, ?, ?, ?, ?)",
+            (section, name, stored_filename, uploaded_at, edit_token),
         )
         new_id = cur.lastrowid
         conn.commit()
@@ -134,11 +156,12 @@ def upload_payment():
     return jsonify(
         {
             "id": new_id,
+            "section": section,
             "name": name,
             "filename": stored_filename,
             "uploaded_at": uploaded_at,
             "edit_token": edit_token,
-            "message": "Aapka Final Payment PDF successfully submit ho gaya hai!",
+            "message": f"Aapka Final Payment PDF Section {section} mein successfully submit ho gaya hai!",
         }
     ), 201
 
@@ -146,8 +169,12 @@ def upload_payment():
 @app.route("/api/edit/<int:item_id>", methods=["POST"])
 def edit_payment(item_id):
     token = request.form.get("edit_token", "").strip()
+    new_section = request.form.get("section", "").strip().upper()
     new_name = request.form.get("name", "").strip()
     pdf_file = request.files.get("pdf")
+
+    if new_section not in VALID_SECTIONS:
+        return jsonify({"error": "Sahi Section (A1 se A7) select karein."}), 400
 
     if not new_name:
         return jsonify({"error": "Apna naam likhna zaroori hai."}), 400
@@ -155,7 +182,7 @@ def edit_payment(item_id):
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
-            "SELECT id, name, filename, edit_token FROM submissions WHERE id = ?",
+            "SELECT id, section, name, filename, edit_token FROM submissions WHERE id = ?",
             (item_id,),
         ).fetchone()
 
@@ -167,14 +194,13 @@ def edit_payment(item_id):
 
         stored_filename = row["filename"]
 
-        # Agar naya PDF upload kiya hai toh purana hata kar naya save karein
         if pdf_file and pdf_file.filename:
             if not pdf_file.filename.lower().endswith(".pdf"):
                 return jsonify({"error": "Sirf .pdf file hi allow hai."}), 400
 
             safe_name = secure_filename(new_name) or "student"
             unique_tag = uuid.uuid4().hex[:8]
-            new_filename = f"{safe_name}_{unique_tag}.pdf"
+            new_filename = f"{new_section}_{safe_name}_{unique_tag}.pdf"
             pdf_file.save(os.path.join(UPLOAD_FOLDER, new_filename))
 
             old_path = os.path.join(UPLOAD_FOLDER, stored_filename)
@@ -185,18 +211,19 @@ def edit_payment(item_id):
 
         uploaded_at = get_ist_time()
         conn.execute(
-            "UPDATE submissions SET name = ?, filename = ?, uploaded_at = ? WHERE id = ?",
-            (new_name, stored_filename, uploaded_at, item_id),
+            "UPDATE submissions SET section = ?, name = ?, filename = ?, uploaded_at = ? WHERE id = ?",
+            (new_section, new_name, stored_filename, uploaded_at, item_id),
         )
         conn.commit()
 
     return jsonify(
         {
             "id": item_id,
+            "section": new_section,
             "name": new_name,
             "filename": stored_filename,
             "uploaded_at": uploaded_at,
-            "message": "Aapka Payment PDF successfully update ho gaya hai!",
+            "message": f"Aapka Payment PDF Section {new_section} mein successfully update ho gaya hai!",
         }
     ), 200
 
@@ -231,13 +258,14 @@ def download_pdf(item_id):
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
-            "SELECT name, filename FROM submissions WHERE id = ?", (item_id,)
+            "SELECT section, name, filename FROM submissions WHERE id = ?", (item_id,)
         ).fetchone()
 
     if not row:
         return "Record nahi mila", 404
 
-    clean_download_name = f"{secure_filename(row['name']) or 'student'}_Payment.pdf"
+    sec = row["section"] if row["section"] in VALID_SECTIONS else "A1"
+    clean_download_name = f"{sec}_{secure_filename(row['name']) or 'student'}_Payment.pdf"
     return send_from_directory(
         UPLOAD_FOLDER,
         row["filename"],
@@ -275,50 +303,68 @@ def export_all_zip():
     if not is_admin():
         return "Unauthorized", 403
 
+    req_section = request.args.get("section", "").strip().upper()
+    filter_section = req_section if req_section in VALID_SECTIONS else None
+
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
-        rows = conn.execute(
-            "SELECT id, name, filename, uploaded_at FROM submissions ORDER BY id ASC"
-        ).fetchall()
+        if filter_section:
+            rows = conn.execute(
+                "SELECT id, section, name, filename, uploaded_at FROM submissions WHERE section = ? ORDER BY id ASC",
+                (filter_section,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, section, name, filename, uploaded_at FROM submissions ORDER BY section ASC, id ASC"
+            ).fetchall()
 
     zip_buffer = io.BytesIO()
     csv_buffer = io.StringIO()
     csv_writer = csv.writer(csv_buffer)
-    csv_writer.writerow(["S.No", "Student Name", "Status", "PDF File", "Uploaded At (IST)"])
+    csv_writer.writerow(["S.No", "Section", "Student Name", "Status", "PDF File", "Uploaded At (IST)"])
 
+    section_counters = {sec: 0 for sec in VALID_SECTIONS}
     html_rows = []
 
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         for idx, row in enumerate(rows, start=1):
+            sec = row["section"] if row["section"] in VALID_SECTIONS else "A1"
+            section_counters[sec] += 1
             safe_student = secure_filename(row["name"]) or f"student_{idx}"
-            clean_pdf_name = f"{idx:02d}_{safe_student}.pdf"
+            clean_pdf_name = f"{section_counters[sec]:02d}_{safe_student}.pdf"
+            rel_zip_path = f"pdfs/{clean_pdf_name}" if filter_section else f"pdfs/{sec}/{clean_pdf_name}"
             file_path = os.path.join(UPLOAD_FOLDER, row["filename"])
 
             if os.path.exists(file_path):
-                zf.write(file_path, arcname=f"pdfs/{clean_pdf_name}")
+                zf.write(file_path, arcname=rel_zip_path)
 
-            csv_writer.writerow([idx, row["name"], "Submitted", clean_pdf_name, row["uploaded_at"]])
+            csv_writer.writerow([idx, sec, row["name"], "Submitted", rel_zip_path, row["uploaded_at"]])
             html_rows.append(
                 f"""
                 <tr>
                     <td>{idx}</td>
+                    <td><strong>{html.escape(sec)}</strong></td>
                     <td><strong>{html.escape(row['name'])}</strong><br><small>{html.escape(row['uploaded_at'])}</small></td>
                     <td style="text-align:right;">
-                        <a href="pdfs/{html.escape(clean_pdf_name)}" target="_blank" class="btn">View / Open PDF</a>
+                        <a href="{html.escape(rel_zip_path)}" target="_blank" class="btn">View / Open PDF</a>
                     </td>
                 </tr>
                 """
             )
 
-        zf.writestr("Payment_List.csv", csv_buffer.getvalue().encode("utf-8-sig"))
+        title_text = f"Section {filter_section} Payment Verification List" if filter_section else "All Sections (A1-A7) Payment Verification List"
+        csv_name = f"Payment_List_{filter_section}.csv" if filter_section else "Payment_List_All_Sections.csv"
+        zip_name = f"Section_{filter_section}_Payments.zip" if filter_section else "All_Sections_Payments.zip"
+
+        zf.writestr(csv_name, csv_buffer.getvalue().encode("utf-8-sig"))
 
         offline_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Final Payment Verification Sheet</title>
+<title>{title_text}</title>
 <style>
-    body {{ font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; color: #111; }}
+    body {{ font-family: Arial, sans-serif; max-width: 920px; margin: 30px auto; padding: 0 16px; color: #111; }}
     h2 {{ margin-bottom: 6px; }}
     p {{ color: #555; margin-top: 0; }}
     table {{ width: 100%; border-collapse: collapse; margin-top: 20px; }}
@@ -329,12 +375,13 @@ def export_all_zip():
 </style>
 </head>
 <body>
-    <h2>Final Payment Verification List</h2>
+    <h2>{title_text}</h2>
     <p>Total Submissions: {len(rows)} | Exported: {get_ist_time()}</p>
     <table>
         <thead>
             <tr>
-                <th style="width: 60px;">#</th>
+                <th style="width: 55px;">#</th>
+                <th style="width: 85px;">Section</th>
                 <th>Student Name</th>
                 <th style="text-align:right;">Attached PDF</th>
             </tr>
@@ -352,7 +399,7 @@ def export_all_zip():
         zip_buffer,
         mimetype="application/zip",
         as_attachment=True,
-        download_name="All_Final_Payments.zip",
+        download_name=zip_name,
     )
 
 
