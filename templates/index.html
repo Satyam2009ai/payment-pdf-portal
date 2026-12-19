@@ -105,7 +105,7 @@
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 6px;
     }
 
     .sec-btn {
@@ -132,6 +132,12 @@
       box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
     }
 
+    #uploadFormWrapper {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
     .selected-sec-strip {
       display: inline-flex;
       align-items: center;
@@ -145,23 +151,6 @@
       font-weight: 600;
       margin-bottom: 16px;
     }
-
-    .edit-banner {
-      display: none;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      padding: 10px 14px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      font-size: 0.9rem;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .edit-banner.show { display: flex; }
 
     .form-grid {
       display: grid;
@@ -275,23 +264,7 @@
     #statusMsg {
       margin-top: 12px;
       font-size: 0.9rem;
-      min-height: 20px;
     }
-
-    .my-submission-box {
-      display: none;
-      margin-top: 18px;
-      padding: 14px 16px;
-      border-radius: 11px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .my-submission-box.show { display: flex; }
 
     .hidden { display: none !important; }
 
@@ -460,6 +433,9 @@
 
     .modal-backdrop.open { display: flex; }
 
+    /* PDF preview modal sits above confirm modal */
+    #pdfModal { z-index: 1100; }
+
     .modal-box {
       background: var(--card);
       border: 1px solid var(--border);
@@ -477,7 +453,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       padding: 26px 22px;
       text-align: center;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
@@ -490,24 +466,70 @@
     }
 
     .modal-small p {
-      margin: 0 0 18px;
+      margin: 0 0 16px;
       color: var(--muted);
       line-height: 1.5;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
+    }
+
+    .confirm-details {
+      background: #0d1426;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .confirm-details span {
+      color: var(--muted);
+    }
+
+    .confirm-details strong {
+      color: #fff;
+      word-break: break-word;
     }
 
     .tick-circle {
-      width: 58px;
-      height: 58px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
       background: rgba(16, 185, 129, 0.16);
       border: 2px solid var(--green);
       color: var(--green);
-      font-size: 1.8rem;
+      font-size: 1.9rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 6px;
+    }
+
+    /* Auto-disappear progress bar */
+    .auto-bar-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    .auto-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+      transform-origin: left;
+    }
+
+    .auto-bar-fill.animate {
+      animation: shrinkBar 3.5s linear forwards;
+    }
+
+    @keyframes shrinkBar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
     }
 
     .modal-actions {
@@ -625,14 +647,8 @@
       </div>
     </div>
 
-    <!-- Student Upload / Edit Portion (Admin login par ye pura hide ho jayega) -->
+    <!-- Student Upload Portion (Admin login par ye pura hide ho jayega) -->
     <div id="studentSection" class="card no-print">
-      <div id="editBanner" class="edit-banner">
-        <span><strong>Edit Mode:</strong> Aap apna section, naam ya galat upload hua PDF change kar rahe hain.</span>
-        <button type="button" class="btn btn-delete" onclick="cancelEditMode()">Cancel Edit</button>
-      </div>
-
-      <!-- Step 1: Section Selection -->
       <p class="step-title">Step 1: Apna Section Choose Karein</p>
       <p class="step-sub">Pehle apna sahi section select karein taaki aapka PDF sahi folder mein save ho.</p>
       <div class="section-grid" id="sectionPicker">
@@ -645,7 +661,7 @@
         <button type="button" class="sec-btn" data-sec="A7" onclick="selectStudentSection('A7')">A7</button>
       </div>
 
-      <!-- Step 2: Upload Form (Section select karne ke baad dikhega) -->
+      <!-- Step 2: Upload Form -->
       <div id="uploadFormWrapper" class="hidden">
         <div class="selected-sec-strip">
           Selected Section: <strong id="selectedSectionLabel">-</strong>
@@ -659,7 +675,7 @@
               <input type="text" id="studentName" name="name" placeholder="Jaise: Rahul Kumar" required />
             </div>
             <div>
-              <label for="paymentPdf" id="pdfLabel">Final Payment PDF (Max 10 MB)</label>
+              <label for="paymentPdf">Final Payment PDF (Max 10 MB)</label>
               <input type="file" id="paymentPdf" name="pdf" accept="application/pdf,.pdf" required />
             </div>
           </div>
@@ -669,26 +685,12 @@
               Preview PDF
             </button>
             <button type="submit" id="submitBtn" class="btn btn-primary">
-              Upload PDF
+              Submit PDF
             </button>
           </div>
         </form>
-      </div>
 
-      <div id="statusMsg"></div>
-
-      <!-- Student ki apni last submission ka card -->
-      <div id="mySubmissionBox" class="my-submission-box">
-        <div>
-          <div style="font-weight: 600; color: #6ee7b7;">
-            Submitted (<span id="mySubSection"></span>): <span id="mySubName"></span>
-          </div>
-          <div style="font-size: 0.82rem; color: var(--muted);" id="mySubTime"></div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-view" onclick="previewMyUploadedPdf()">Preview Uploaded</button>
-          <button type="button" class="btn btn-edit" onclick="startEditMode()">Edit / Change PDF</button>
-        </div>
+        <div id="statusMsg"></div>
       </div>
     </div>
 
@@ -755,18 +757,32 @@
     </div>
   </div>
 
-  <!-- Thank You Popup Modal -->
+  <!-- Pre-Submit Confirmation Popup Modal -->
+  <div id="confirmModal" class="modal-backdrop no-print">
+    <div class="modal-small">
+      <h2>Confirm Final Submission</h2>
+      <p>Kya aapne apna sahi Section, Naam aur Final Payment PDF attach kiya hai?</p>
+      <div class="confirm-details">
+        <div><span>Section:</span> <strong id="confirmSection">-</strong></div>
+        <div><span>Name:</span> <strong id="confirmName">-</strong></div>
+        <div><span>PDF File:</span> <strong id="confirmFile">-</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-preview" onclick="previewSelectedPdf()">Preview PDF</button>
+        <button type="button" class="btn btn-edit" onclick="closeConfirmModal()">Edit / Change</button>
+        <button type="button" id="confirmUploadBtn" class="btn btn-primary" onclick="confirmAndUpload()">Yes, Confirm &amp; Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Disappearing Thank You Popup -->
   <div id="thankYouModal" class="modal-backdrop no-print">
     <div class="modal-small">
       <div class="tick-circle">&#10003;</div>
-      <h2 id="thankYouTitle">Thank You!</h2>
-      <p id="thankYouText">Aapka Final Payment PDF successfully submit ho gaya hai.</p>
-      <p style="font-size: 0.84rem; margin-top: -8px;">
-        Agar galti se galat section ya koi dusra PDF attach ho gaya hai, toh neeche <strong>Edit / Change PDF</strong> par click karke badal sakte hain.
-      </p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-edit" onclick="editFromPopup()">Edit / Change PDF</button>
-        <button type="button" class="btn btn-primary" onclick="closeThankYouModal()">OK, Done</button>
+      <h2>Thank You!</h2>
+      <p style="margin-bottom: 4px;">Aapka Final Payment PDF successfully submit ho gaya hai.</p>
+      <div class="auto-bar-track">
+        <div id="thankYouBar" class="auto-bar-fill"></div>
       </div>
     </div>
   </div>
@@ -809,7 +825,10 @@
 
   <script>
     const SECTIONS = ["A1", "A2", "A3", "A4", "A5", "A6", "A7"];
-    const STORAGE_KEY = "my_payment_submission_v2";
+
+    // Purana saved submission data clear kar dein taaki kuch bhi show na ho
+    localStorage.removeItem("my_payment_submission_v1");
+    localStorage.removeItem("my_payment_submission_v2");
 
     let isAdmin = false;
     let allSubmissions = [];
@@ -818,8 +837,8 @@
     let selectedStudentSection = "";
     let lastHash = "";
     let pollTimer = null;
-    let isEditing = false;
     let localPreviewUrl = null;
+    let thankYouTimer = null;
 
     function escapeHtml(str) {
       const div = document.createElement("div");
@@ -827,41 +846,35 @@
       return div.innerHTML;
     }
 
-    function getMySubmission() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      } catch {
-        return null;
-      }
-    }
-
-    function saveMySubmission(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      renderMySubmissionBox();
-    }
-
-    function renderMySubmissionBox() {
-      const mySub = getMySubmission();
-      const box = document.getElementById("mySubmissionBox");
-      if (!mySub) {
-        box.classList.remove("show");
-        return;
-      }
-      document.getElementById("mySubSection").textContent = "Section " + (mySub.section || "A1");
-      document.getElementById("mySubName").textContent = mySub.name;
-      document.getElementById("mySubTime").textContent = "Last updated: " + mySub.uploaded_at;
-      box.classList.add("show");
-    }
-
     function selectStudentSection(sec) {
       selectedStudentSection = sec;
       document.getElementById("selectedSectionInput").value = sec;
       document.getElementById("selectedSectionLabel").textContent = sec;
       document.getElementById("uploadFormWrapper").classList.remove("hidden");
+      document.getElementById("statusMsg").textContent = "";
 
       document.querySelectorAll(".sec-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.sec === sec);
       });
+    }
+
+    function resetStudentScreen() {
+      selectedStudentSection = "";
+      document.getElementById("uploadForm").reset();
+      document.getElementById("selectedSectionInput").value = "";
+      document.getElementById("selectedSectionLabel").textContent = "-";
+      document.getElementById("uploadFormWrapper").classList.add("hidden");
+      document.getElementById("previewBeforeBtn").disabled = true;
+      document.getElementById("statusMsg").textContent = "";
+
+      document.querySelectorAll(".sec-btn").forEach((btn) => {
+        btn.classList.remove("active");
+      });
+
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+        localPreviewUrl = null;
+      }
     }
 
     // File select hote hi Preview button enable karein
@@ -885,93 +898,60 @@
         alert("Pehle PDF file select karein.");
         return;
       }
-      openPdfModal("Selected PDF Preview (Upload se pehle check karein)", localPreviewUrl);
+      openPdfModal("Selected PDF Preview (Confirm karne se pehle check karein)", localPreviewUrl);
     }
 
-    function previewMyUploadedPdf() {
-      const mySub = getMySubmission();
-      if (!mySub) return;
-      const url = `/view/${encodeURIComponent(mySub.filename)}?token=${encodeURIComponent(mySub.edit_token)}`;
-      openPdfModal(`${mySub.name} (${mySub.section || "A1"}) - Uploaded PDF`, url);
-    }
-
-    function startEditMode() {
-      const mySub = getMySubmission();
-      if (!mySub) return;
-
-      isEditing = true;
-      selectStudentSection(mySub.section || "A1");
-      document.getElementById("editBanner").classList.add("show");
-      document.getElementById("studentName").value = mySub.name;
-      document.getElementById("paymentPdf").required = false;
-      document.getElementById("pdfLabel").textContent = "Naya Payment PDF select karein (Optional agar sirf naam/section edit karna hai)";
-      document.getElementById("submitBtn").textContent = "Update PDF";
-      document.getElementById("statusMsg").textContent = "";
-      document.getElementById("studentName").focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function cancelEditMode() {
-      isEditing = false;
-      document.getElementById("editBanner").classList.remove("show");
-      document.getElementById("uploadForm").reset();
-      document.getElementById("paymentPdf").required = true;
-      document.getElementById("pdfLabel").textContent = "Final Payment PDF (Max 10 MB)";
-      document.getElementById("submitBtn").textContent = "Upload PDF";
-      document.getElementById("previewBeforeBtn").disabled = true;
-      document.getElementById("statusMsg").textContent = "";
-
-      if (selectedStudentSection) {
-        document.getElementById("selectedSectionInput").value = selectedStudentSection;
-      }
-    }
-
-    function openThankYouModal(name, section, wasEdit) {
-      document.getElementById("thankYouTitle").textContent = wasEdit ? "Updated! Thank You" : "Thank You!";
-      document.getElementById("thankYouText").textContent = wasEdit
-        ? `Thank you, ${name}! Aapka Payment PDF Section ${section} mein successfully update ho gaya hai.`
-        : `Thank you, ${name}! Aapka Final Payment PDF Section ${section} mein successfully submit ho gaya hai.`;
-      document.getElementById("thankYouModal").classList.add("open");
-    }
-
-    function closeThankYouModal() {
-      document.getElementById("thankYouModal").classList.remove("open");
-    }
-
-    function editFromPopup() {
-      closeThankYouModal();
-      startEditMode();
-    }
-
-    // Upload / Edit Form Submit
-    document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+    // Step 1: Submit click karne par pehle Confirmation Popup khulega
+    document.getElementById("uploadForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      const status = document.getElementById("statusMsg");
+      status.textContent = "";
+
+      const name = document.getElementById("studentName").value.trim();
+      const fileInput = document.getElementById("paymentPdf");
+      const file = fileInput.files[0];
+
       if (!selectedStudentSection) {
-        alert("Pehle apna Section (A1 se A7) select karein.");
+        status.style.color = "#ef4444";
+        status.textContent = "Pehle apna Section (A1 se A7) select karein.";
         return;
       }
 
-      const btn = document.getElementById("submitBtn");
-      const status = document.getElementById("statusMsg");
-      const formData = new FormData(e.target);
-      formData.set("section", selectedStudentSection);
-
-      let url = "/api/upload";
-      const mySub = getMySubmission();
-      const wasEdit = isEditing && mySub;
-
-      if (wasEdit) {
-        url = `/api/edit/${mySub.id}`;
-        formData.append("edit_token", mySub.edit_token);
+      if (!name) {
+        status.style.color = "#ef4444";
+        status.textContent = "Apna full name likhna zaroori hai.";
+        return;
       }
 
-      btn.disabled = true;
-      btn.textContent = wasEdit ? "Updating..." : "Uploading...";
-      status.style.color = "#22d3ee";
-      status.textContent = wasEdit ? "PDF update ho raha hai..." : "PDF upload ho raha hai...";
+      if (!file || !file.name.toLowerCase().endsWith(".pdf")) {
+        status.style.color = "#ef4444";
+        status.textContent = "Sirf valid .pdf file hi select karein.";
+        return;
+      }
+
+      document.getElementById("confirmSection").textContent = selectedStudentSection;
+      document.getElementById("confirmName").textContent = name;
+      document.getElementById("confirmFile").textContent = file.name;
+      document.getElementById("confirmModal").classList.add("open");
+    });
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.remove("open");
+    }
+
+    // Step 2: Confirmation ke baad final upload -> screen clean -> auto-disappearing Thank You
+    async function confirmAndUpload() {
+      const confirmBtn = document.getElementById("confirmUploadBtn");
+      const status = document.getElementById("statusMsg");
+      const form = document.getElementById("uploadForm");
+      const formData = new FormData(form);
+      formData.set("section", selectedStudentSection);
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Submitting...";
 
       try {
-        const res = await fetch(url, {
+        const res = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
@@ -981,26 +961,39 @@
           throw new Error(result.error || "Upload fail ho gaya.");
         }
 
-        const updatedRecord = {
-          id: result.id,
-          section: result.section,
-          name: result.name,
-          filename: result.filename,
-          uploaded_at: result.uploaded_at,
-          edit_token: wasEdit ? mySub.edit_token : result.edit_token,
-        };
-        saveMySubmission(updatedRecord);
-
-        cancelEditMode();
-        openThankYouModal(result.name, result.section, wasEdit);
+        closeConfirmModal();
+        resetStudentScreen();
+        showAutoThankYou();
       } catch (err) {
+        closeConfirmModal();
         status.style.color = "#ef4444";
         status.textContent = err.message;
       } finally {
-        btn.disabled = false;
-        btn.textContent = isEditing ? "Update PDF" : "Upload PDF";
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Yes, Confirm & Submit";
       }
-    });
+    }
+
+    function showAutoThankYou() {
+      const modal = document.getElementById("thankYouModal");
+      const bar = document.getElementById("thankYouBar");
+
+      if (thankYouTimer) {
+        clearTimeout(thankYouTimer);
+        thankYouTimer = null;
+      }
+
+      bar.classList.remove("animate");
+      void bar.offsetWidth; // Reflow animation reset
+      bar.classList.add("animate");
+
+      modal.classList.add("open");
+      thankYouTimer = setTimeout(() => {
+        modal.classList.remove("open");
+        bar.classList.remove("animate");
+        thankYouTimer = null;
+      }, 3500);
+    }
 
     // Admin Login / Logout (Admin login par student upload card hide ho jayega)
     function setAdminUI(loggedIn) {
@@ -1221,7 +1214,6 @@
 
     document.getElementById("searchInput").addEventListener("input", renderTable);
 
-    renderMySubmissionBox();
     checkAdminStatus();
   </script>
 </body>
