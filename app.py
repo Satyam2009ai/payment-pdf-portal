@@ -2,11 +2,12 @@ import csv
 import html
 import io
 import os
+import secrets
 import sqlite3
 import uuid
 import zipfile
 from datetime import datetime, timedelta
-from flask import Flask, jsonify, render_template, request, send_file, send_from_directory
+from flask import Flask, jsonify, render_template, request, send_file, send_from_directory, session
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -15,8 +16,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 DB_PATH = os.path.join(BASE_DIR, "database.db")
 
-# Delete karne ke liye Admin PIN (Render ke Environment Variables mein change kar sakte hain)
+# Admin PIN aur Session Key (Render ke Environment Variables mein change kar sakte hain)
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "1234")
+app.secret_key = os.environ.get("SECRET_KEY", "final-payment-portal-secret-2026")
 
 # Max PDF size: 10 MB
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
@@ -32,10 +34,15 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
                 filename TEXT NOT NULL,
-                uploaded_at TEXT NOT NULL
+                uploaded_at TEXT NOT NULL,
+                edit_token TEXT NOT NULL DEFAULT ''
             )
             """
         )
+        # Agar purana database already bana hai toh edit_token column add kar dega
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(submissions)").fetchall()]
+        if "edit_token" not in cols:
+            conn.execute("ALTER TABLE submissions ADD COLUMN edit_token TEXT NOT NULL DEFAULT ''")
         conn.commit()
 
 
@@ -47,13 +54,42 @@ def get_ist_time():
     return ist_now.strftime("%d %b %Y, %I:%M %p")
 
 
+def is_admin():
+    return bool(session.get("is_admin", False))
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
+@app.route("/api/admin/status", methods=["GET"])
+def admin_status():
+    return jsonify({"is_admin": is_admin()})
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("pin", "")).strip()
+    if pin != ADMIN_PIN:
+        return jsonify({"error": "Galat Admin PIN! Dobara try karein."}), 403
+
+    session["is_admin"] = True
+    return jsonify({"message": "Admin login successful!", "is_admin": True}), 200
+
+
+@app.route("/api/admin/logout", methods=["POST"])
+def admin_logout():
+    session.pop("is_admin", None)
+    return jsonify({"message": "Logged out", "is_admin": False}), 200
+
+
 @app.route("/api/submissions", methods=["GET"])
 def get_submissions():
+    if not is_admin():
+        return jsonify({"error": "Unauthorized"}), 401
+
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -85,18 +121,100 @@ def upload_payment():
     pdf_file.save(save_path)
 
     uploaded_at = get_ist_time()
+    edit_token = secrets.token_urlsafe(16)
+
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
+        cur = conn.execute(
+            "INSERT INTO submissions (name, filename, uploaded_at, edit_token) VALUES (?, ?, ?, ?)",
+            (name, stored_filename, uploaded_at, edit_token),
+        )
+        new_id = cur.lastrowid
+        conn.commit()
+
+    return jsonify(
+        {
+            "id": new_id,
+            "name": name,
+            "filename": stored_filename,
+            "uploaded_at": uploaded_at,
+            "edit_token": edit_token,
+            "message": "Aapka Final Payment PDF successfully submit ho gaya hai!",
+        }
+    ), 201
+
+
+@app.route("/api/edit/<int:item_id>", methods=["POST"])
+def edit_payment(item_id):
+    token = request.form.get("edit_token", "").strip()
+    new_name = request.form.get("name", "").strip()
+    pdf_file = request.files.get("pdf")
+
+    if not new_name:
+        return jsonify({"error": "Apna naam likhna zaroori hai."}), 400
+
+    with sqlite3.connect(DB_PATH, timeout=15) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT id, name, filename, edit_token FROM submissions WHERE id = ?",
+            (item_id,),
+        ).fetchone()
+
+        if not row:
+            return jsonify({"error": "Submission record nahi mila."}), 404
+
+        if not is_admin() and (not token or token != row["edit_token"]):
+            return jsonify({"error": "Aap is entry ko edit nahi kar sakte."}), 403
+
+        stored_filename = row["filename"]
+
+        # Agar naya PDF upload kiya hai toh purana hata kar naya save karein
+        if pdf_file and pdf_file.filename:
+            if not pdf_file.filename.lower().endswith(".pdf"):
+                return jsonify({"error": "Sirf .pdf file hi allow hai."}), 400
+
+            safe_name = secure_filename(new_name) or "student"
+            unique_tag = uuid.uuid4().hex[:8]
+            new_filename = f"{safe_name}_{unique_tag}.pdf"
+            pdf_file.save(os.path.join(UPLOAD_FOLDER, new_filename))
+
+            old_path = os.path.join(UPLOAD_FOLDER, stored_filename)
+            if os.path.exists(old_path):
+                os.remove(old_path)
+
+            stored_filename = new_filename
+
+        uploaded_at = get_ist_time()
         conn.execute(
-            "INSERT INTO submissions (name, filename, uploaded_at) VALUES (?, ?, ?)",
-            (name, stored_filename, uploaded_at),
+            "UPDATE submissions SET name = ?, filename = ?, uploaded_at = ? WHERE id = ?",
+            (new_name, stored_filename, uploaded_at, item_id),
         )
         conn.commit()
 
-    return jsonify({"message": "Payment PDF successfully upload ho gaya!"}), 201
+    return jsonify(
+        {
+            "id": item_id,
+            "name": new_name,
+            "filename": stored_filename,
+            "uploaded_at": uploaded_at,
+            "message": "Aapka Payment PDF successfully update ho gaya hai!",
+        }
+    ), 200
 
 
 @app.route("/view/<path:filename>")
 def view_pdf(filename):
+    if not is_admin():
+        token = request.args.get("token", "").strip()
+        if not token:
+            return "Unauthorized", 403
+        with sqlite3.connect(DB_PATH, timeout=15) as conn:
+            row = conn.execute(
+                "SELECT id FROM submissions WHERE filename = ? AND edit_token = ?",
+                (filename, token),
+            ).fetchone()
+        if not row:
+            return "Unauthorized", 403
+
     return send_from_directory(
         UPLOAD_FOLDER,
         filename,
@@ -107,6 +225,9 @@ def view_pdf(filename):
 
 @app.route("/download/<int:item_id>")
 def download_pdf(item_id):
+    if not is_admin():
+        return "Unauthorized", 403
+
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         row = conn.execute(
@@ -127,9 +248,8 @@ def download_pdf(item_id):
 
 @app.route("/api/delete/<int:item_id>", methods=["DELETE"])
 def delete_submission(item_id):
-    pin = request.headers.get("X-Admin-Pin", "")
-    if pin != ADMIN_PIN:
-        return jsonify({"error": "Galat Admin PIN!"}), 403
+    if not is_admin():
+        return jsonify({"error": "Sirf Admin delete kar sakta hai!"}), 403
 
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
@@ -152,6 +272,9 @@ def delete_submission(item_id):
 
 @app.route("/export/zip")
 def export_all_zip():
+    if not is_admin():
+        return "Unauthorized", 403
+
     with sqlite3.connect(DB_PATH, timeout=15) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -161,7 +284,7 @@ def export_all_zip():
     zip_buffer = io.BytesIO()
     csv_buffer = io.StringIO()
     csv_writer = csv.writer(csv_buffer)
-    csv_writer.writerow(["S.No", "Student Name", "PDF File", "Uploaded At (IST)"])
+    csv_writer.writerow(["S.No", "Student Name", "Status", "PDF File", "Uploaded At (IST)"])
 
     html_rows = []
 
@@ -174,7 +297,7 @@ def export_all_zip():
             if os.path.exists(file_path):
                 zf.write(file_path, arcname=f"pdfs/{clean_pdf_name}")
 
-            csv_writer.writerow([idx, row["name"], clean_pdf_name, row["uploaded_at"]])
+            csv_writer.writerow([idx, row["name"], "Submitted", clean_pdf_name, row["uploaded_at"]])
             html_rows.append(
                 f"""
                 <tr>
@@ -187,10 +310,8 @@ def export_all_zip():
                 """
             )
 
-        # Excel/CSV summary sheet add karein
         zf.writestr("Payment_List.csv", csv_buffer.getvalue().encode("utf-8-sig"))
 
-        # Offline HTML Verification Sheet (Name left, PDF button right)
         offline_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
