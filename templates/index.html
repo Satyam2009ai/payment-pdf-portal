@@ -14,6 +14,7 @@
       --cyan: #22d3ee;
       --indigo: #6366f1;
       --green: #10b981;
+      --amber: #f59e0b;
       --red: #ef4444;
     }
 
@@ -81,16 +82,40 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px;
+      padding: 22px;
       margin-bottom: 20px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
 
+    .edit-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .edit-banner.show { display: flex; }
+
     .form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 12px;
-      align-items: end;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      align-items: center;
     }
 
     label {
@@ -101,6 +126,7 @@
     }
 
     input[type="text"],
+    input[type="password"],
     input[type="file"] {
       width: 100%;
       padding: 10px 12px;
@@ -111,7 +137,8 @@
       font-size: 0.95rem;
     }
 
-    input[type="text"]:focus {
+    input[type="text"]:focus,
+    input[type="password"]:focus {
       outline: none;
       border-color: var(--cyan);
     }
@@ -132,11 +159,23 @@
     }
 
     .btn:hover { opacity: 0.92; transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
     .btn-primary {
       background: linear-gradient(135deg, var(--indigo), var(--cyan));
       color: #06101f;
+    }
+
+    .btn-preview {
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+    }
+
+    .btn-edit {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
     }
 
     .btn-view {
@@ -159,8 +198,8 @@
       background: rgba(239, 68, 68, 0.14);
       border: 1px solid rgba(239, 68, 68, 0.4);
       color: #fca5a5;
-      padding: 7px 10px;
-      font-size: 0.82rem;
+      padding: 7px 12px;
+      font-size: 0.85rem;
     }
 
     .btn-export {
@@ -168,7 +207,7 @@
       color: #052e16;
     }
 
-    .btn-print {
+    .btn-outline {
       background: #1e293b;
       color: var(--text);
       border: 1px solid var(--border);
@@ -179,6 +218,24 @@
       font-size: 0.9rem;
       min-height: 20px;
     }
+
+    /* Student's own receipt box (visible only to that student) */
+    .my-submission-box {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .my-submission-box.show { display: flex; }
+
+    .hidden { display: none !important; }
 
     .toolbar {
       display: flex;
@@ -248,7 +305,7 @@
       color: var(--muted);
     }
 
-    /* PDF Preview Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -265,13 +322,58 @@
     .modal-box {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       width: 100%;
       max-width: 850px;
       height: 86vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+
+    .modal-small {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 430px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-small h2 {
+      margin: 10px 0 8px;
+      font-size: 1.4rem;
+      color: #fff;
+    }
+
+    .modal-small p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .tick-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.16);
+      border: 2px solid var(--green);
+      color: var(--green);
+      font-size: 1.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
     }
 
     .modal-header {
@@ -290,49 +392,149 @@
       background: #fff;
     }
 
+    .print-only,
+    .print-header {
+      display: none;
+    }
+
     @media (max-width: 720px) {
       .form-grid { grid-template-columns: 1fr; }
       th.right, td.right { text-align: left; }
       .pdf-actions { justify-content: flex-start; margin-top: 6px; }
     }
 
+    /* Clean Print Layout: Left = Student Name, Right = Submitted */
     @media print {
-      body { background: #fff; color: #000; padding: 0; }
-      .card { border: none; box-shadow: none; background: #fff; padding: 0; }
-      .no-print, .btn-delete { display: none !important; }
-      .student-name { color: #000; }
-      th, td { border-bottom: 1px solid #ccc; color: #000; }
+      @page { margin: 16mm; }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        padding: 0 !important;
+      }
+      .card {
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print,
+      .screen-only {
+        display: none !important;
+      }
+      .print-only {
+        display: inline !important;
+      }
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 2px solid #111;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+      .print-header h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        color: #000;
+      }
+      .print-header span {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #333;
+      }
+      th, td {
+        border-bottom: 1px solid #cbd5e1 !important;
+        color: #000 !important;
+        padding: 10px 8px !important;
+      }
+      th {
+        background: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      th.right, td.right {
+        text-align: right !important;
+      }
+      .student-name {
+        color: #000 !important;
+        font-size: 1rem !important;
+      }
+      .upload-time {
+        display: none !important;
+      }
+      .status-submitted {
+        font-weight: 700;
+        color: #000 !important;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
+    <!-- Top Header -->
+    <div class="header no-print">
       <h1>Final Payment PDF Portal</h1>
       <div class="badges">
-        <span class="badge"><span class="live-dot"></span>Live Auto-Update</span>
-        <span class="badge">Total Uploaded: <span id="totalCount">0</span></span>
+        <span id="adminLiveBadge" class="badge hidden"><span class="live-dot"></span>Live Auto-Update</span>
+        <span id="adminCountBadge" class="badge hidden">Total Uploaded: <span id="totalCount">0</span></span>
+        <button type="button" id="adminLoginBtn" class="btn btn-outline" onclick="openAdminLoginModal()">Admin Login</button>
+        <button type="button" id="adminLogoutBtn" class="btn btn-delete hidden" onclick="logoutAdmin()">Logout Admin</button>
       </div>
     </div>
 
-    <!-- Upload Form -->
+    <!-- Student Upload / Edit Card -->
     <div class="card no-print">
-      <form id="uploadForm" class="form-grid">
-        <div>
-          <label for="studentName">Apna Full Name</label>
-          <input type="text" id="studentName" name="name" placeholder="Jaise: Rahul Kumar" required />
+      <div id="editBanner" class="edit-banner">
+        <span><strong>Edit Mode:</strong> Aap apna naam ya galat upload hua PDF change kar rahe hain.</span>
+        <button type="button" class="btn btn-delete" onclick="cancelEditMode()">Cancel Edit</button>
+      </div>
+
+      <form id="uploadForm">
+        <div class="form-grid">
+          <div>
+            <label for="studentName">Apna Full Name</label>
+            <input type="text" id="studentName" name="name" placeholder="Jaise: Rahul Kumar" required />
+          </div>
+          <div>
+            <label for="paymentPdf" id="pdfLabel">Final Payment PDF (Max 10 MB)</label>
+            <input type="file" id="paymentPdf" name="pdf" accept="application/pdf,.pdf" required />
+          </div>
         </div>
-        <div>
-          <label for="paymentPdf">Final Payment PDF (Max 10 MB)</label>
-          <input type="file" id="paymentPdf" name="pdf" accept="application/pdf,.pdf" required />
+
+        <div class="form-actions">
+          <button type="button" id="previewBeforeBtn" class="btn btn-preview" disabled onclick="previewSelectedPdf()">
+            Preview PDF
+          </button>
+          <button type="submit" id="submitBtn" class="btn btn-primary">
+            Upload PDF
+          </button>
         </div>
-        <button type="submit" id="submitBtn" class="btn btn-primary">Upload PDF</button>
       </form>
+
       <div id="statusMsg"></div>
+
+      <!-- Student ki apni last submission ka card (Edit karne ke liye) -->
+      <div id="mySubmissionBox" class="my-submission-box">
+        <div>
+          <div style="font-weight: 600; color: #6ee7b7;">Submitted: <span id="mySubName"></span></div>
+          <div style="font-size: 0.82rem; color: var(--muted);" id="mySubTime"></div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-view" onclick="previewMyUploadedPdf()">Preview Uploaded</button>
+          <button type="button" class="btn btn-edit" onclick="startEditMode()">Edit / Change PDF</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Live List: Left = Name, Right = Attached PDF -->
-    <div class="card">
+    <!-- Admin-Only List Section (Normal students ko bilkul nahi dikhega) -->
+    <div id="adminPanel" class="card hidden">
+      <!-- Print Header (Sirf Print ke time dikhega) -->
+      <div class="print-header">
+        <h2>Final Payment Submission List</h2>
+        <span>Total Submitted: <span id="printTotalCount">0</span></span>
+      </div>
+
       <div class="toolbar no-print">
         <input
           type="text"
@@ -342,7 +544,7 @@
         />
         <div class="export-actions">
           <a href="/export/zip" class="btn btn-export">Save All (ZIP + Sheet)</a>
-          <button type="button" onclick="window.print()" class="btn btn-print">Print List</button>
+          <button type="button" onclick="window.print()" class="btn btn-outline">Print List</button>
         </div>
       </div>
 
@@ -351,7 +553,10 @@
           <tr>
             <th style="width: 55px;">#</th>
             <th>Student Name</th>
-            <th class="right">Attached Payment PDF</th>
+            <th class="right">
+              <span class="screen-only">Attached Payment PDF</span>
+              <span class="print-only">Status</span>
+            </th>
           </tr>
         </thead>
         <tbody id="tableBody">
@@ -361,14 +566,52 @@
     </div>
   </div>
 
-  <!-- PDF Viewer Modal -->
+  <!-- Thank You Popup Modal -->
+  <div id="thankYouModal" class="modal-backdrop no-print">
+    <div class="modal-small">
+      <div class="tick-circle">&#10003;</div>
+      <h2 id="thankYouTitle">Thank You!</h2>
+      <p id="thankYouText">Aapka Final Payment PDF successfully submit ho gaya hai.</p>
+      <p style="font-size: 0.84rem; margin-top: -8px;">
+        Agar galti se koi dusra PDF attach ho gaya hai, toh neeche <strong>Edit / Change PDF</strong> par click karke badal sakte hain.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-edit" onclick="editFromPopup()">Edit / Change PDF</button>
+        <button type="button" class="btn btn-primary" onclick="closeThankYouModal()">OK, Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="adminModal" class="modal-backdrop no-print">
+    <div class="modal-small">
+      <h2>Admin Login</h2>
+      <p>Student list aur PDFs dekhne ke liye Admin PIN daalein.</p>
+      <form id="adminLoginForm">
+        <input
+          type="password"
+          id="adminPinInput"
+          placeholder="Enter Admin PIN"
+          required
+          style="margin-bottom: 14px; text-align: center; letter-spacing: 3px;"
+        />
+        <div id="adminError" style="color: var(--red); font-size: 0.86rem; min-height: 20px; margin-bottom: 10px;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeAdminLoginModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Unlock List</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PDF Preview Modal -->
   <div id="pdfModal" class="modal-backdrop no-print">
     <div class="modal-box">
       <div class="modal-header">
         <strong id="modalTitle">PDF Preview</strong>
         <div style="display:flex; gap:8px;">
           <a id="modalNewTab" href="#" target="_blank" class="btn btn-view">Open in New Tab</a>
-          <button type="button" onclick="closeModal()" class="btn btn-delete">Close</button>
+          <button type="button" onclick="closePdfModal()" class="btn btn-delete">Close</button>
         </div>
       </div>
       <iframe id="pdfFrame" class="modal-frame" src=""></iframe>
@@ -376,8 +619,13 @@
   </div>
 
   <script>
+    const STORAGE_KEY = "my_payment_submission_v1";
+    let isAdmin = false;
     let allSubmissions = [];
     let lastHash = "";
+    let pollTimer = null;
+    let isEditing = false;
+    let localPreviewUrl = null;
 
     function escapeHtml(str) {
       const div = document.createElement("div");
@@ -385,13 +633,243 @@
       return div.innerHTML;
     }
 
+    function getMySubmission() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function saveMySubmission(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      renderMySubmissionBox();
+    }
+
+    function renderMySubmissionBox() {
+      const mySub = getMySubmission();
+      const box = document.getElementById("mySubmissionBox");
+      if (!mySub) {
+        box.classList.remove("show");
+        return;
+      }
+      document.getElementById("mySubName").textContent = mySub.name;
+      document.getElementById("mySubTime").textContent = "Last updated: " + mySub.uploaded_at;
+      box.classList.add("show");
+    }
+
+    // File select hote hi Preview button enable karein
+    document.getElementById("paymentPdf").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      const previewBtn = document.getElementById("previewBeforeBtn");
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+        localPreviewUrl = null;
+      }
+      if (file && file.name.toLowerCase().endsWith(".pdf")) {
+        localPreviewUrl = URL.createObjectURL(file);
+        previewBtn.disabled = false;
+      } else {
+        previewBtn.disabled = true;
+      }
+    });
+
+    function previewSelectedPdf() {
+      if (!localPreviewUrl) {
+        alert("Pehle PDF file select karein.");
+        return;
+      }
+      openPdfModal("Selected PDF Preview (Upload se pehle check karein)", localPreviewUrl);
+    }
+
+    function previewMyUploadedPdf() {
+      const mySub = getMySubmission();
+      if (!mySub) return;
+      const url = `/view/${encodeURIComponent(mySub.filename)}?token=${encodeURIComponent(mySub.edit_token)}`;
+      openPdfModal(mySub.name + " - Uploaded PDF", url);
+    }
+
+    function startEditMode() {
+      const mySub = getMySubmission();
+      if (!mySub) return;
+
+      isEditing = true;
+      document.getElementById("editBanner").classList.add("show");
+      document.getElementById("studentName").value = mySub.name;
+      document.getElementById("paymentPdf").required = false;
+      document.getElementById("pdfLabel").textContent = "Naya Payment PDF select karein (Optional agar sirf naam edit karna hai)";
+      document.getElementById("submitBtn").textContent = "Update PDF";
+      document.getElementById("statusMsg").textContent = "";
+      document.getElementById("studentName").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEditMode() {
+      isEditing = false;
+      document.getElementById("editBanner").classList.remove("show");
+      document.getElementById("uploadForm").reset();
+      document.getElementById("paymentPdf").required = true;
+      document.getElementById("pdfLabel").textContent = "Final Payment PDF (Max 10 MB)";
+      document.getElementById("submitBtn").textContent = "Upload PDF";
+      document.getElementById("previewBeforeBtn").disabled = true;
+      document.getElementById("statusMsg").textContent = "";
+    }
+
+    function openThankYouModal(name, wasEdit) {
+      document.getElementById("thankYouTitle").textContent = wasEdit ? "Updated! Thank You" : "Thank You!";
+      document.getElementById("thankYouText").textContent = wasEdit
+        ? `Thank you, ${name}! Aapka Payment PDF successfully update ho gaya hai.`
+        : `Thank you, ${name}! Aapka Final Payment PDF successfully submit ho gaya hai.`;
+      document.getElementById("thankYouModal").classList.add("open");
+    }
+
+    function closeThankYouModal() {
+      document.getElementById("thankYouModal").classList.remove("open");
+    }
+
+    function editFromPopup() {
+      closeThankYouModal();
+      startEditMode();
+    }
+
+    // Upload / Edit Form Submit
+    document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const status = document.getElementById("statusMsg");
+      const formData = new FormData(e.target);
+
+      let url = "/api/upload";
+      const mySub = getMySubmission();
+      const wasEdit = isEditing && mySub;
+
+      if (wasEdit) {
+        url = `/api/edit/${mySub.id}`;
+        formData.append("edit_token", mySub.edit_token);
+      }
+
+      btn.disabled = true;
+      btn.textContent = wasEdit ? "Updating..." : "Uploading...";
+      status.style.color = "#22d3ee";
+      status.textContent = wasEdit ? "PDF update ho raha hai..." : "PDF upload ho raha hai...";
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          body: formData,
+        });
+        const result = await res.json();
+
+        if (!res.ok) {
+          throw new Error(result.error || "Upload fail ho gaya.");
+        }
+
+        const updatedRecord = {
+          id: result.id,
+          name: result.name,
+          filename: result.filename,
+          uploaded_at: result.uploaded_at,
+          edit_token: wasEdit ? mySub.edit_token : result.edit_token,
+        };
+        saveMySubmission(updatedRecord);
+
+        cancelEditMode();
+        openThankYouModal(result.name, wasEdit);
+
+        if (isAdmin) {
+          lastHash = "";
+          await fetchSubmissions();
+        }
+      } catch (err) {
+        status.style.color = "#ef4444";
+        status.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = isEditing ? "Update PDF" : "Upload PDF";
+      }
+    });
+
+    // Admin Login / Logout
+    function setAdminUI(loggedIn) {
+      isAdmin = loggedIn;
+      document.getElementById("adminPanel").classList.toggle("hidden", !loggedIn);
+      document.getElementById("adminLiveBadge").classList.toggle("hidden", !loggedIn);
+      document.getElementById("adminCountBadge").classList.toggle("hidden", !loggedIn);
+      document.getElementById("adminLoginBtn").classList.toggle("hidden", loggedIn);
+      document.getElementById("adminLogoutBtn").classList.toggle("hidden", !loggedIn);
+
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      if (loggedIn) {
+        lastHash = "";
+        fetchSubmissions();
+        pollTimer = setInterval(fetchSubmissions, 5000);
+      } else {
+        allSubmissions = [];
+      }
+    }
+
+    async function checkAdminStatus() {
+      try {
+        const res = await fetch("/api/admin/status");
+        const data = await res.json();
+        setAdminUI(Boolean(data.is_admin));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById("adminError").textContent = "";
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("adminModal").classList.add("open");
+      setTimeout(() => document.getElementById("adminPinInput").focus(), 50);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const errBox = document.getElementById("adminError");
+      errBox.textContent = "";
+
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        errBox.textContent = result.error || "Galat PIN";
+        return;
+      }
+
+      closeAdminLoginModal();
+      setAdminUI(true);
+    });
+
+    async function logoutAdmin() {
+      await fetch("/api/admin/logout", { method: "POST" });
+      setAdminUI(false);
+    }
+
+    // Admin Table Rendering
     function renderTable() {
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const filtered = allSubmissions.filter((item) =>
         item.name.toLowerCase().includes(query)
       );
 
+      document.getElementById("printTotalCount").textContent = filtered.length;
       const tbody = document.getElementById("tableBody");
+
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="3" class="empty-state">Abhi koi payment PDF upload nahi hua hai.</td></tr>`;
         return;
@@ -400,7 +878,6 @@
       tbody.innerHTML = filtered
         .map((item, idx) => {
           const serial = filtered.length - idx;
-          const viewUrl = `/view/${encodeURIComponent(item.filename)}`;
           const downloadUrl = `/download/${item.id}`;
           const safeName = escapeHtml(item.name);
 
@@ -412,11 +889,12 @@
                 <div class="upload-time">${escapeHtml(item.uploaded_at)}</div>
               </td>
               <td class="right">
-                <div class="pdf-actions">
-                  <button type="button" class="btn btn-view" onclick="openModal('${safeName.replace(/'/g, "\\'")}', '${viewUrl}')">View PDF</button>
+                <div class="pdf-actions screen-only">
+                  <button type="button" class="btn btn-view" onclick="openAdminPdf(${item.id})">View PDF</button>
                   <a href="${downloadUrl}" class="btn btn-download">Download</a>
                   <button type="button" class="btn btn-delete" onclick="deleteEntry(${item.id})">Delete</button>
                 </div>
+                <span class="print-only status-submitted">Submitted</span>
               </td>
             </tr>
           `;
@@ -425,8 +903,13 @@
     }
 
     async function fetchSubmissions() {
+      if (!isAdmin) return;
       try {
         const res = await fetch("/api/submissions");
+        if (res.status === 401) {
+          setAdminUI(false);
+          return;
+        }
         const data = await res.json();
         const currentHash = JSON.stringify(data.submissions);
 
@@ -441,50 +924,17 @@
       }
     }
 
-    document.getElementById("uploadForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("submitBtn");
-      const status = document.getElementById("statusMsg");
-      const formData = new FormData(e.target);
-
-      btn.disabled = true;
-      btn.textContent = "Uploading...";
-      status.style.color = "#22d3ee";
-      status.textContent = "PDF upload ho raha hai...";
-
-      try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-        const result = await res.json();
-
-        if (!res.ok) {
-          throw new Error(result.error || "Upload fail ho gaya.");
-        }
-
-        status.style.color = "#10b981";
-        status.textContent = result.message;
-        e.target.reset();
-        lastHash = "";
-        await fetchSubmissions();
-      } catch (err) {
-        status.style.color = "#ef4444";
-        status.textContent = err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Upload PDF";
-      }
-    });
+    function openAdminPdf(id) {
+      const item = allSubmissions.find((s) => s.id === id);
+      if (!item) return;
+      const viewUrl = `/view/${encodeURIComponent(item.filename)}`;
+      openPdfModal(item.name + " - Payment PDF", viewUrl);
+    }
 
     async function deleteEntry(id) {
-      const pin = prompt("Delete karne ke liye Admin PIN daalein (Default: 1234):");
-      if (!pin) return;
+      if (!confirm("Kya aap is entry ko permanently delete karna chahte hain?")) return;
 
-      const res = await fetch(`/api/delete/${id}`, {
-        method: "DELETE",
-        headers: { "X-Admin-Pin": pin },
-      });
+      const res = await fetch(`/api/delete/${id}`, { method: "DELETE" });
       const result = await res.json();
 
       if (!res.ok) {
@@ -495,23 +945,22 @@
       fetchSubmissions();
     }
 
-    function openModal(name, url) {
-      document.getElementById("modalTitle").textContent = name + " - Payment PDF";
+    function openPdfModal(title, url) {
+      document.getElementById("modalTitle").textContent = title;
       document.getElementById("pdfFrame").src = url;
       document.getElementById("modalNewTab").href = url;
       document.getElementById("pdfModal").classList.add("open");
     }
 
-    function closeModal() {
+    function closePdfModal() {
       document.getElementById("pdfModal").classList.remove("open");
       document.getElementById("pdfFrame").src = "";
     }
 
     document.getElementById("searchInput").addEventListener("input", renderTable);
 
-    // Initial load + har 5 second mein live update
-    fetchSubmissions();
-    setInterval(fetchSubmissions, 5000);
+    renderMySubmissionBox();
+    checkAdminStatus();
   </script>
 </body>
 </html>
